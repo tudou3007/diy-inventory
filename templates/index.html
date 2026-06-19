@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}器件总览 - 电子器件库存管理{% endblock %}
+{% block content %}
+<h1>📋 器件总览</h1>
+
+<div class="stats-bar">
+    <div class="stat-card">
+        <div class="label">器件种类</div>
+        <div class="value">{{ stats.total_types }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="label">总数量</div>
+        <div class="value">{{ stats.total_quantity }}</div>
+    </div>
+</div>
+<div style="text-align:right;margin-bottom:12px;"><a href="{{ url_for("export_components") }}" class="btn btn-outline" style="display:inline-block;padding:7px 16px;border-radius:6px;font-size:13px;text-decoration:none;">📥 导出 CSV</a></div>
+
+<form class="filter-bar" method="GET" action="{{ url_for('components_page') }}">
+    <div class="field">
+        <label>仓库</label>
+        <select name="warehouse_id">
+            <option value="">全部</option>
+            <option value="0">未分类</option>
+            {% for wh in warehouses %}
+            <option value="{{ wh.id }}" {% if q.warehouse_id|string == wh.id|string %}selected{% endif %}>{{ wh.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="field">
+        <label>关键词</label>
+        <input type="text" name="keyword" placeholder="名称/参数..." value="{{ q.keyword or '' }}">
+    </div>
+    <div class="field">
+        <label>分类</label>
+        <select name="category">
+            <option value="">全部</option>
+            {% for c in filters.categories %}
+            <option value="{{ c }}" {% if q.category == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="field">
+        <label>封装</label>
+        <input type="text" name="footprint" placeholder="如 C0603" value="{{ q.footprint or '' }}">
+    </div>
+    <div class="field">
+        <label>LCSC编号</label>
+        <input type="text" name="lcsc_no" placeholder="如 C191023" value="{{ q.lcsc_no or '' }}">
+    </div>
+    <div class="field" style="align-self: end;">
+        <button type="submit" class="btn btn-primary">筛选</button>
+        <a href="{{ url_for('components_page') }}" class="btn btn-outline" style="display:inline-block;padding:7px 16px;border-radius:6px;font-size:13px;">清除</a>
+    </div>
+</form>
+
+{% if components %}
+<div class="comp-grid">
+    {% for comp in components %}
+    <div class="comp-card">
+        <div class="name" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>{{ comp.name }}</span>
+            <form method="POST" action="{{ url_for('delete_component', cid=comp.id) }}" onsubmit="return confirm('确定删除「{{ comp.name }}」？入库/出库记录会保留。')" style="display:inline;">
+                <a href="{{ url_for("edit_component", cid=comp.id) }}" class="btn-edit" title="编辑器件">✎</a>
+                <button type="submit" class="btn-del" title="删除器件">✕</button>
+            </form>
+        </div>
+        <div class="meta">
+            {% if comp.lcsc_part_no %}
+            <span class="lcsc">{{ comp.lcsc_part_no }}</span>
+            {% endif %}
+            {% if comp.footprint %}
+            <span>{{ comp.footprint }}</span>
+            {% endif %}
+            {% if comp.category %}
+            <span>{{ comp.category }}</span>
+            {% endif %}
+        </div>
+        <div class="meta" style="margin-top:8px;">
+            <span>
+                {% set qty = comp.quantity|int %}
+                {% if qty > 50 %}
+                <span class="qty-badge qty-ok">{{ qty }}</span>
+                {% elif qty > 0 %}
+                <span class="qty-badge qty-low">{{ qty }}</span>
+                {% else %}
+                <span class="qty-badge qty-empty">{{ qty }}</span>
+                {% endif %}
+                <span style="font-size:12px;color:#888;">个</span>
+            </span>
+            {% if comp.location %}
+            <span>📍 {{ comp.location }}</span>
+            {% endif %}
+            {% if comp.manufacturer %}
+            <span>{{ comp.manufacturer }}</span>
+            {% endif %}
+            {% if comp.warehouse_name %}
+            <span>🏭 {{ comp.warehouse_name }}</span>
+            {% else %}
+            <span style="color:#999;">⚠️ 未分类</span>
+            {% endif %}
+            <form method="POST" action="{{ url_for("update_component_warehouse", cid=comp.id) }}" style="display:inline;margin-left:4px;">
+                <select name="warehouse_id" onchange="this.form.submit()" style="font-size:11px;padding:1px 4px;border-radius:4px;border:1px solid #ddd;">
+                    <option value="">未分类</option>
+                    {% for wh in warehouses %}
+                    <option value="{{ wh.id }}" {% if comp.warehouse_id|string == wh.id|string %}selected{% endif %}>{{ wh.name }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
+        {% if comp.specifications %}
+        <div class="meta" style="margin-top:4px;color:#888;font-size:12px;">{{ comp.specifications[:60] }}{% if comp.specifications|length > 60 %}...{% endif %}</div>
+        {% endif %}
+        <div class="meta" style="margin-top:8px;">
+            <form method="POST" action="{{ url_for('quick_outbound', cid=comp.id) }}" style="display:flex;gap:4px;">
+                <input type="number" name="quantity" value="1" min="1" max="{{ comp.quantity }}" style="width:50px;padding:3px 6px;border:1px solid #ddd;border-radius:4px;font-size:12px;">
+                <button type="submit" class="btn btn-danger" style="padding:3px 8px;font-size:12px;">出库</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>📭 还没有器件</p>
+    <p class="text-sm">去 <a href="{{ url_for('inbound') }}">入库页面</a> 添加你的第一个器件</p>
+</div>
+{% endif %}
+
+
+{% endblock %}

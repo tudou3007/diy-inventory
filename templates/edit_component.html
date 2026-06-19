@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}编辑器件 - 电子器件库存管理{% endblock %}
+{% block content %}
+<h1>✎ 编辑器件：{{ comp.name }}</h1>
+
+<div class="form-card">
+    <form method="POST">
+        <div class="form-row">
+            <div class="form-group">
+                <label>器件名称 *</label>
+                <input type="text" name="name" value="{{ comp.name }}" required>
+            </div>
+            <div class="form-group">
+                <label>LCSC 编号</label>
+                <input type="text" name="lcsc_part_no" value="{{ comp.lcsc_part_no or '' }}">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>分类</label>
+                <select name="category">
+                    <option value="">未分类</option>
+                    {% for c in categories %}
+                    <option value="{{ c }}" {% if comp.category == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>封装</label>
+                <input type="text" name="footprint" value="{{ comp.footprint or '' }}">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>品牌/制造商</label>
+                <input type="text" name="manufacturer" value="{{ comp.manufacturer or '' }}">
+            </div>
+            <div class="form-group">
+                <label>厂家型号</label>
+                <input type="text" name="manufacturer_part_no" value="{{ comp.manufacturer_part_no or '' }}">
+            </div>
+            <div class="form-group">
+                <label>参数值</label>
+                <input type="text" name="value" value="{{ comp.value or '' }}">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>存放位置</label>
+                <input type="text" name="location" value="{{ comp.location or '' }}">
+            </div>
+            <div class="form-group">
+                <label>备注</label>
+                <input type="text" name="remark" value="{{ comp.remark or '' }}">
+            </div>
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+            <label>详细描述</label>
+            <textarea name="specifications">{{ comp.specifications or '' }}</textarea>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存修改</button>
+            <a href="{{ url_for('components_page') }}" class="btn btn-outline">取消</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

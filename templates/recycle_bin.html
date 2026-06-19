@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}回收站 - 电子器件库存管理{% endblock %}
+{% block content %}
+<h1>♻️ 回收站</h1>
+<p class="text-sm mb-16">这里显示已删除的器件，可以恢复或彻底删除。</p>
+
+{% if components %}
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>名称</th>
+                <th>LCSC编号</th>
+                <th>封装</th>
+                <th>库存</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for comp in components %}
+            <tr>
+                <td><strong>{{ comp.name }}</strong></td>
+                <td class="mono">{{ comp.lcsc_part_no or '-' }}</td>
+                <td>{{ comp.footprint or '-' }}</td>
+                <td>{{ comp.quantity }}</td>
+                <td style="display:flex;gap:8px;">
+                    <form method="POST" action="{{ url_for('restore_component_route', cid=comp.id) }}" style="display:inline;">
+                        <button type="submit" class="btn btn-primary" style="padding:5px 12px;font-size:12px;">恢复</button>
+                    </form>
+                    <form method="POST" action="{{ url_for("permanent_delete_component_route", cid=comp.id) }}" style="display:inline;" onsubmit="return confirm("确定彻底删除「{{ comp.name }}」？此操作不可恢复。")">
+                        <button type="submit" class="btn btn-danger" style="padding:5px 12px;font-size:12px;">彻底删除</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <p>♻️ 回收站是空的</p>
+    <p class="text-sm">删除的器件会放到这里</p>
+</div>
+{% endif %}
+{% endblock %}

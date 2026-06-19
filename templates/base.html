@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}电子器件库存管理{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="top-header">
+        <a href="{{ url_for('index') }}" class="top-title">📦 电子器件库存管理</a>
+        <nav class="top-nav">
+            <a href="{{ url_for('components_page') }}" class="top-nav-link">📋 器件总览</a>
+            <a href="{{ url_for('warehouse_page') }}" class="top-nav-link">🏭 仓库</a>
+            <a href="{{ url_for('inbound') }}" class="top-nav-link">📥 入库</a>
+            <a href="{{ url_for('outbound') }}" class="top-nav-link">📤 出库</a>
+            <a href="{{ url_for('records') }}" class="top-nav-link">📜 记录</a>
+            <a href="{{ url_for('recycle_bin') }}" class="top-nav-link">♻️ 回收站</a>
+        </nav>
+    </header>
+
+    <main class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-container">
+            {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        {% block breadcrumb %}{% endblock %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="{{ url_for('static', filename='script.js') }}?v=2"></script>
+</body>
+</html>

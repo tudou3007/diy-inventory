@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}出入库记录 - 电子器件库存管理{% endblock %}
+{% block content %}
+<h1>📜 出入库记录</h1>
+
+{% if records %}
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>类型</th>
+                <th>器件</th>
+                <th>LCSC编号</th>
+                <th>数量</th>
+                <th>方式</th>
+                <th>时间</th>
+                <th>备注</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in records %}
+            <tr>
+                <td>
+                    {% if r.type == 'in' %}
+                    <span class="tag tag-in">入库</span>
+                    {% else %}
+                    <span class="tag tag-out">出库</span>
+                    {% endif %}
+                </td>
+                <td><strong>{{ r.comp_name or '未知' }}</strong></td>
+                <td class="mono">{{ r.lcsc_part_no or '-' }}</td>
+                <td>{{ r.quantity }}</td>
+                <td>
+                    {% if r.type == 'in' %}
+                        {% if r.method == 'manual' %}手动{% elif r.method == 'order' %}订单导入{% elif r.method == 'scan' %}扫码{% else %}{{ r.method }}{% endif %}
+                    {% else %}
+                        {% if r.method == 'manual' %}手动出库{% elif r.method == 'bom' %}BOM出库{% else %}{{ r.method }}{% endif %}
+                    {% endif %}
+                </td>
+                <td class="text-sm">{{ r.ts[:19] if r.ts else '-' }}</td>
+                <td class="text-sm">{{ r.remark or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <p>📭 还没有操作记录</p>
+</div>
+{% endif %}
+{% endblock %}

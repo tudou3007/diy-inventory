@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}出库 - 电子器件库存管理{% endblock %}
+{% block content %}
+<h1>📤 出库操作</h1>
+
+<div class="tabs">
+    <button class="tab-btn {% if active_tab != 'bom' %}active{% endif %}" data-tab="manual">手动出库</button>
+    <button class="tab-btn {% if active_tab == 'bom' %}active{% endif %}" data-tab="bom">BOM 一键出库</button>
+</div>
+
+<!-- 手动出库 -->
+<div class="tab-content {% if active_tab != 'bom' %}active{% endif %}" id="tab-manual">
+    <div class="form-card">
+        <h2>手动出库</h2>
+        <form method="POST">
+            <input type="hidden" name="action" value="manual">
+            <div class="form-row">
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label>仓库筛选</label>
+                    <select id="outbound-warehouse" style="margin-bottom:8px;padding:7px 10px;border:1px solid #d0d5dd;border-radius:6px;font-size:13px;width:100%;">
+                        <option value="">全部仓库</option>
+                        {% for wh in warehouses %}
+                        <option value="{{ wh.id }}">{{ wh.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label>选择器件</label>
+                    <select name="component_id" id="component-select" required>
+                        <option value="">— 搜索并选择器件 —</option>
+                        {% for comp in components %}
+                        <option value="{{ comp.id }}" data-warehouse="{{ comp.warehouse_id or '' }}">{{ comp.name }} {% if comp.lcsc_part_no %}({{ comp.lcsc_part_no }}){% endif %} — 库存: {{ comp.quantity }}{% if comp.warehouse_name %} [{{ comp.warehouse_name }}]{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>出库数量 *</label>
+                    <input type="number" name="quantity" value="1" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label>用途/备注</label>
+                    <input type="text" name="remark" placeholder="如 项目A维修">
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">确认出库</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- BOM 一键出库 -->
+<div class="tab-content {% if active_tab == 'bom' %}active{% endif %}" id="tab-bom">
+    <div class="form-card">
+        <h2>BOM 文件上传</h2>
+        <p class="text-sm mb-16">上传嘉立创 BOM 文件（.xlsx），系统自动比对库存，确认后批量出库。</p>
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="action" value="bom_compare">
+            <div class="form-group">
+                <label>选择 BOM 文件</label>
+                <input type="file" name="bom_file" accept=".xlsx,.xls" required>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">上传并对比</button>
+            </div>
+        </form>
+    </div>
+
+    {% if bom_report %}
+    <div class="bom-report">
+        <h2>📊 BOM 对比报告</h2>
+        <div class="table-wrap" style="margin-bottom:16px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>状态</th>
+                        <th>名称</th>
+                        <th>LCSC编号</th>
+                        <th>封装</th>
+                        <th>需求</th>
+                        <th>库存</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in bom_report %}
+                    <tr class="bom-item {{ r.status }}">
+                        <td>{{ r.status_icon }} {{ r.status }}</td>
+                        <td><strong>{{ r.item.name }}</strong></td>
+                        <td class="mono">{{ r.matched_lcsc or '-' }}</td>
+                        <td>{{ r.item.footprint or '-' }}</td>
+                        <td>{{ r.item.quantity }}</td>
+                        <td>{{ r.stock_qty }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if bom_report|selectattr("status", "equalto", "充足")|list %}
+        <form method="POST">
+            <input type="hidden" name="action" value="bom_confirm">
+            <input type="hidden" name="bom_file" value="{{ bom_file }}">
+            <div class="form-actions">
+                <button type="submit" class="btn btn-success">确认出库（仅充足项）</button>
+            </div>
+        </form>
+        {% else %}
+        <p class="text-sm" style="color:#888;">没有库存充足的器件可以出库。</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

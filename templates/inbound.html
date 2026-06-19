@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}入库 - 电子器件库存管理{% endblock %}
+{% block content %}
+<h1>📥 入库操作</h1>
+
+<div class="tabs">
+    <button class="tab-btn active" data-tab="manual">手动入库</button>
+    <button class="tab-btn" data-tab="order">订单导入</button>
+    <button class="tab-btn" data-tab="scan">扫码入库</button>
+    <button class="tab-btn" data-tab="csv">CSV 导入</button>
+</div>
+
+<!-- 手动入库 -->
+<div class="tab-content active" id="tab-manual">
+    <div class="form-card">
+        <h2>手动录入器件</h2>
+        <form method="POST">
+            <input type="hidden" name="action" value="manual">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>归入仓库</label>
+                    <select name="warehouse_id" required>
+                        <option value="">未选择仓库</option>
+                        {% for wh in warehouses %}
+                        <option value="{{ wh.id }}">{{ wh.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>器件名称 *</label>
+                    <input type="text" name="name" required placeholder="如 100nF, SS54">
+                </div>
+                <div class="form-group">
+                    <label>LCSC 编号</label>
+                    <input type="text" name="lcsc_part_no" placeholder="如 C191023">
+                </div>
+                <div class="form-group">
+                    <label>数量 *</label>
+                    <input type="number" name="quantity" value="1" min="1" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>分类</label>
+                    <select name="category" required>
+                        <option value="">未分类</option>
+                        {% for c in categories %}
+                        <option value="{{ c }}">{{ c }}</option>
+                        {% endfor %}
+                    <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>封装</label>
+                    <input type="text" name="footprint" placeholder="如 C0603">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>参数值</label>
+                    <input type="text" name="value" placeholder="如 100nF, 10K">
+                </div>
+                <div class="form-group">
+                    <label>存放位置</label>
+                    <input type="text" name="location" placeholder="如 A3-2">
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <input type="text" name="remark" placeholder="备注信息">
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom:12px;">
+                <label>详细参数</label>
+                <textarea name="specifications" placeholder="详细参数说明，如 电压:20V 电流:3A"></textarea>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">确认入库</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 订单导入 -->
+<div class="tab-content" id="tab-order">
+    <div class="form-card">
+        <h2>嘉立创订单导入</h2>
+        <p class="text-sm mb-16">上传从嘉立创下载的订单 .xls 文件，自动解析物料并批量入库。</p>
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="action" value="order">
+            <div class="form-group">
+                <label>选择订单文件</label>
+                <input type="file" name="order_file" accept=".xls,.xlsx" required>
+            </div>
+            <div class="form-group">
+                <label>归入仓库 *</label>
+                <select name="warehouse_id" required>
+                    <option value="">— 请选择仓库 —</option>
+                    {% for wh in warehouses %}
+                    <option value="{{ wh.id }}">{{ wh.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">上传并入库</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 扫码入库 -->
+<div class="tab-content" id="tab-scan">
+    <div class="form-card">
+        <h2>扫码入库</h2>
+        <p class="text-sm mb-16">使用 USB 扫码枪扫描嘉立创包装上的二维码，或手动输入 LCSC 编号。</p>
+        <form method="POST" id="scan-form">
+            <input type="hidden" name="action" value="scan">
+            <div class="form-group">
+                <label>LCSC 编号（扫码枪/手动输入）</label>
+                <input type="text" name="scan_code" class="scan-input" placeholder="扫描或输入 Cxxxxx，自动提交" autofocus>
+            </div>
+            <div class="form-group">
+                <label>归属分类</label>
+                <select name="category">
+                    <option value="">— 请选择分类 —</option>
+                    {% for c in categories %}
+                    <option value="{{ c }}">{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>归入仓库 *</label>
+                <select name="warehouse_id" required>
+                    <option value="">— 请选择仓库 —</option>
+                    {% for wh in warehouses %}
+                    <option value="{{ wh.id }}">{{ wh.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">确认入库</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- CSV 导入 -->
+<div class="tab-content" id="tab-csv">
+    <div class="form-card">
+        <h2>CSV 批量导入</h2>
+        <p class="text-sm mb-16">上传之前导出的 CSV 文件，批量导入器件。如果 LCSC 编号已存在则更新库存。</p>
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="action" value="csv_import">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>归入仓库</label>
+                    <select name="warehouse_id">
+                        <option value="">未分类</option>
+                        {% for wh in warehouses %}
+                        <option value="{{ wh.id }}">{{ wh.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>选择 CSV 文件</label>
+                <input type="file" name="csv_file" accept=".csv" required>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">上传并导入</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
